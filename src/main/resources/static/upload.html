@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AniAgent · 二次元智能番剧特工</title>
+    <!-- 引入基础字体图标与轻量 Markdown 解析 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --primary-light: #e0e7ff;
+            --accent: #ec4899;
+            --bg-gradient: linear-gradient(135deg, #f0f4ff 0%, #fae8ff 50%, #fdf2f8 100%);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --border-color: rgba(226, 232, 240, 0.8);
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        /* 番剧封面海报卡片样式 */
+.anime-cover-card {
+    display: inline-block;
+    margin-top: 10px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    background: #f1f5f9;
+}
+
+.anime-cover-card:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 28px rgba(99, 102, 241, 0.25);
+}
+
+.anime-cover-card img {
+    display: block;
+    max-width: 220px;       /* 限制最大海报宽度 */
+    max-height: 320px;      /* 保持纵横比 */
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(99, 102, 241, 0.12), 0 4px 12px rgba(0, 0, 0, 0.03);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 顶部导航栏 */
+        .header {
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.7);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            box-shadow: 0 4px 10px rgba(236, 72, 153, 0.3);
+        }
+
+        .brand-info h1 {
+            font-size: 17px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #3730a3, #be185d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-info p {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .status-badge {
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: rgba(16, 185, 129, 0.1);
+            color: #059669;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        /* 消息滚动区 */
+        .chat-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-body::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-body::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 10px;
+        }
+
+        .message-row {
+            display: flex;
+            gap: 12px;
+            max-width: 82%;
+        }
+
+        .message-row.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-row.ai {
+            align-self: flex-start;
+        }
+
+        .msg-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .message-row.ai .msg-avatar {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            color: white;
+            box-shadow: 0 4px 8px rgba(99, 102, 241, 0.2);
+        }
+
+        .message-row.user .msg-avatar {
+            background: linear-gradient(135deg, #475569, #1e293b);
+            color: white;
+        }
+
+        .msg-content {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .bubble {
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 14.5px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .message-row.user .bubble {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: #fff;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+        }
+
+        .message-row.ai .bubble {
+            background: #ffffff;
+            color: var(--text-main);
+            border-bottom-left-radius: 4px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+
+        /* 渲染卡片/多媒体支持 */
+        .bubble img, .bubble video {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-top: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            display: block;
+        }
+
+        .bubble p {
+            margin-bottom: 8px;
+        }
+        .bubble p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* 用户上传的预览图 */
+        .user-preview-img {
+            max-width: 220px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* 底部交互区 */
+        .chat-footer {
+            padding: 16px 20px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        /* 选图浮动面板 */
+        .image-preview-bar {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            width: fit-content;
+        }
+
+        .image-preview-bar img {
+            width: 44px;
+            height: 44px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+
+        .image-preview-bar .file-info {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .remove-img-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            padding: 4px;
+            font-size: 14px;
+        }
+
+        /* 输入容器 */
+        .input-box-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 8px 12px;
+            transition: all 0.2s ease;
+        }
+
+        .input-box-wrapper:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            background: #ffffff;
+        }
+
+        textarea {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 14.5px;
+            line-height: 1.5;
+            resize: none;
+            max-height: 120px;
+            min-height: 24px;
+            color: var(--text-main);
+            padding: 4px 0;
+            font-family: inherit;
+        }
+
+        .action-btns {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            transition: color 0.2s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:hover {
+            color: var(--primary);
+            background: #eef2ff;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.04);
+            filter: brightness(1.08);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 快捷提示 */
+        .footer-tips {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 11px;
+            color: #94a3b8;
+            padding: 0 4px;
+        }
+
+        /* Loading 打字机动效 */
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+            padding: 8px 12px;
+            align-items: center;
+        }
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background: #a5b4fc;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 0; }
+            .chat-container { height: 100vh; border-radius: 0; }
+            .message-row { max-width: 90%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <!-- 顶部状态栏 -->
+    <header class="header">
+        <div class="brand">
+            <div class="brand-avatar">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <div class="brand-info">
+                <h1>AniAgent</h1>
+                <p>Spring Boot 3 + LangChain4j 番剧特工</p>
+            </div>
+        </div>
+        <div class="status-badge">
+            <span class="status-dot"></span>
+            Agent Online
+        </div>
+    </header>
+
+    <!-- 消息对话区 -->
+    <main class="chat-body" id="chatBody">
+        <div class="message-row ai">
+            <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+            <div class="msg-content">
+                <div class="bubble">
+                    你好！我是你的二次元番剧特工 🌸<br><br>
+                    你可以：<br>
+                    1. <b>上传/直接粘贴（Ctrl+V）截图</b>：帮你在全网搜出处、分秒切片预览；<br>
+                    2. <b>自然语言追番联动</b>：“帮我把《葬送的芙莉莲》加到在看清单，进度到第 4 集”；<br>
+                    3. <b>番剧综合检索</b>：查询评分、中文译名、放送年份与封面。
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部输入与操作区 -->
+    <footer class="chat-footer">
+        <!-- 待上传图片悬浮卡 -->
+        <div class="image-preview-bar" id="imagePreviewBar">
+            <img id="previewImg" src="" alt="待发送图片" />
+            <div class="file-info" id="fileInfo">screenshot.png</div>
+            <button class="remove-img-btn" id="removeImgBtn" title="移除图片">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="chatForm">
+            <div class="input-box-wrapper">
+                <!-- 隐藏的本地文件 input -->
+                <input type="file" id="imageFileInput" accept="image/*" style="display: none;" />
+
+                <button type="button" class="icon-btn" id="uploadTriggerBtn" title="上传动漫截图">
+                    <i class="fa-solid fa-image"></i>
+                </button>
+
+                <textarea id="messageInput" placeholder="输入指令或直接粘贴图片（Enter 发送，Shift+Enter 换行）..." rows="1"></textarea>
+
+                <div class="action-btns">
+                    <button type="submit" class="send-btn" id="sendBtn" title="发送">
+                        <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="footer-tips">
+                <span>支持拖拽 / 剪贴板 Ctrl+V 识图</span>
+                <span id="footerStatusText">就绪</span>
+            </div>
+        </form>
+    </footer>
+</div>
+
+<script>
+    const chatBody = document.getElementById('chatBody');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const imageFileInput = document.getElementById('imageFileInput');
+    const uploadTriggerBtn = document.getElementById('uploadTriggerBtn');
+    const imagePreviewBar = document.getElementById('imagePreviewBar');
+    const previewImg = document.getElementById('previewImg');
+    const fileInfo = document.getElementById('fileInfo');
+    const removeImgBtn = document.getElementById('removeImgBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const footerStatusText = document.getElementById('footerStatusText');
+
+    let currentSelectedFile = null;
+
+    // 自动高度撑开
+    messageInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+
+    // 快捷键: Enter 发送, Shift+Enter 换行
+    messageInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            chatForm.dispatchEvent(new Event('submit'));
+        }
+    });
+
+    // 剪贴板 Ctrl + V 粘贴图片捕获
+    window.addEventListener('paste', (e) => {
+        const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+        for (const item of items) {
+            if (item.type.indexOf('image') !== -1) {
+                const blob = item.getAsFile();
+                setSelectedImage(blob, '剪贴板截图_' + new Date().getTime() + '.png');
+                break;
+            }
+        }
+    });
+
+    // 拖拽图片进入聊天窗口
+    document.addEventListener('dragover', (e) => e.preventDefault());
+    document.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const file = e.dataTransfer.files[0];
+            if (file.type.startsWith('image/')) {
+                setSelectedImage(file, file.name);
+            }
+        }
+    });
+
+    // 手动上传按钮点击
+    uploadTriggerBtn.addEventListener('click', () => imageFileInput.click());
+    imageFileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            setSelectedImage(e.target.files[0], e.target.files[0].name);
+        }
+    });
+
+    // 移除选中图片
+    removeImgBtn.addEventListener('click', () => {
+        clearSelectedImage();
+    });
+
+    function setSelectedImage(file, displayName) {
+        currentSelectedFile = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            fileInfo.textContent = displayName;
+            imagePreviewBar.style.display = 'flex';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearSelectedImage() {
+        currentSelectedFile = null;
+        imageFileInput.value = '';
+        imagePreviewBar.style.display = 'none';
+        previewImg.src = '';
+    }
+
+    // 渲染消息
+    function appendMessage(role, content, imageBase64 = null) {
+        const row = document.createElement('div');
+        row.className = `message-row ${role}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'msg-avatar';
+        avatar.innerHTML = role === 'ai' ? '<i class="fa-solid fa-robot"></i>' : '<i class="fa-solid fa-user"></i>';
+
+        const contentBox = document.createElement('div');
+        contentBox.className = 'msg-content';
+
+        // 如果用户发了图片
+        if (imageBase64) {
+            const img = document.createElement('img');
+            img.src = imageBase64;
+            img.className = 'user-preview-img';
+            contentBox.appendChild(img);
+        }
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+
+        if (role === 'ai') {
+            // 1. 使用 marked 解析 Markdown 语法
+            let parsedHtml = marked.parse(content || '');
+
+            // 2. 匹配 Bangumi 封面链接 (lain.bgm.tv) 以及普通以 jpg/png/webp 结尾的图片直链
+            // 匹配无论是在普通文本中裸露的 URL，还是已经被 marked 渲染成 <a href="..."> 的链接
+            const imgRegex = /(?:<a [^>]*href="([^"]+)"[^>]*>.*?<\/a>|(https?:\/\/(?:lain\.bgm\.tv\/pic\/cover\/[^\s<"'\)]+|[^\s<"'\)]+\.(?:jpg|jpeg|png|webp))))/gi;
+
+            parsedHtml = parsedHtml.replace(imgRegex, function(match, linkUrl, rawUrl) {
+                const targetUrl = linkUrl || rawUrl;
+                // 如果该链接已经被生成了 img 标签，则不重复替换
+                if (match.includes('<img')) return match;
+
+                return `
+                    <div class="anime-cover-card">
+                        <a href="${targetUrl}" target="_blank" title="点击查看大图">
+                            <img src="${targetUrl}" alt="番剧封面" loading="lazy" />
+                        </a>
+                    </div>
+                `;
+            });
+
+            // 3. 将 Trace.moe 返回的视频 .mp4 链接渲染为可直接播放的视频窗口
+            parsedHtml = parsedHtml.replace(
+                /(?:<a [^>]*href="([^"]+\.mp4[^"]*)"[^>]*>.*?<\/a>|(https?:\/\/[^\s<"'\)]+\.mp4[^\s<"'\)]*))/gi,
+                function(match, linkUrl, rawUrl) {
+                    const videoUrl = linkUrl || rawUrl;
+                    return `<br><video controls src="${videoUrl}" style="max-height: 240px; width: 100%; border-radius: 12px; margin-top: 8px;"></video>`;
+                }
+            );
+
+            bubble.innerHTML = parsedHtml;
+        } else {
+            bubble.textContent = content;
+        }
+
+        contentBox.appendChild(bubble);
+        row.appendChild(avatar);
+        row.appendChild(contentBox);
+
+        chatBody.appendChild(row);
+        chatBody.scrollTop = chatBody.scrollHeight;
+        return row;
+    }
+
+    // 思考中 Loading 指示器
+    function showTypingIndicator() {
+        const row = document.createElement('div');
+        row.className = 'message-row ai';
+        row.id = 'typingIndicator';
+        row.innerHTML = `
+            <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+            <div class="msg-content">
+                <div class="bubble">
+                    <div class="typing-dots">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            </div>
+        `;
+        chatBody.appendChild(row);
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) indicator.remove();
+    }
+
+    // 提交消息交互
+    async function handleFormSubmit(event) {
+        event.preventDefault();
+
+        const text = messageInput.value.trim();
+        const file = currentSelectedFile;
+
+        if (!text && !file) return;
+
+        // 记录预览图用于渲染用户消息
+        let previewDataUrl = null;
+        if (file) {
+            previewDataUrl = previewImg.src;
+        }
+
+        // 渲染用户输入
+        appendMessage('user', text || (file ? '请帮我识别并分析这张截图' : ''), previewDataUrl);
+
+        // 重置输入区
+        messageInput.value = '';
+        messageInput.style.height = 'auto';
+        const requestPayloadFile = currentSelectedFile;
+        clearSelectedImage();
+
+        // 准备发起请求
+        sendBtn.disabled = true;
+        footerStatusText.textContent = 'Agent 正在分析中...';
+        showTypingIndicator();
+
+        try {
+            let response;
+            const fallbackPrompt = '请帮我识别这张截图，并查询详细信息与评分';
+            const finalPrompt = text || fallbackPrompt;
+
+            if (requestPayloadFile) {
+                const formData = new FormData();
+                formData.append('file', requestPayloadFile);
+                formData.append('message', finalPrompt);
+                
+                response = await fetch('/ask/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+            } else {
+                response = await fetch('/ask?message=' + encodeURIComponent(finalPrompt), {
+                    method: 'GET'
+                });
+            }
+
+            const result = await response.text();
+            removeTypingIndicator();
+
+            if (!response.ok) {
+                throw new Error(result || '网络异常，接口未能成功响应');
+            }
+
+            appendMessage('ai', result || '已执行，未返回文本结果。');
+            footerStatusText.textContent = '响应完毕';
+        } catch (err) {
+            removeTypingIndicator();
+            appendMessage('ai', `⚠️ **调用出错**：${err.message || '未知异常，请检查服务日志'}`);
+            footerStatusText.textContent = '请求异常';
+        } finally {
+            sendBtn.disabled = false;
+        }
+    }
+
+    chatForm.addEventListener('submit', handleFormSubmit);
+</script>
+</body>
+</html>
